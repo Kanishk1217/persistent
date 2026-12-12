@@ -1,0 +1,10 @@
+{
+  "name": "persistent",
+  "version": "0.1.0",
+  "description": "Aim an AI agent at an order-of-magnitude target, then loop on it with checks enforced by a script: baseline, locked tests, a sabotage canary and an honest ratio report.",
+  "author": {
+    "name": "Kanishk1217",
+    "url": "https://github.com/Kanishk1217"
+  },
+  "license": "MIT"
+}

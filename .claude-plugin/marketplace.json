@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "persistent",
+  "description": "Persistent: big-target improvement loops with verification a script enforces.",
+  "owner": {
+    "name": "Kanishk1217",
+    "url": "https://github.com/Kanishk1217"
+  },
+  "plugins": [
+    {
+      "name": "persistent",
+      "description": "Order-of-magnitude targets, a many-pass improvement loop, and checks that cannot be quietly weakened.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}
