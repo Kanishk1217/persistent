@@ -105,7 +105,7 @@ verdict: target met with checks proven able to fail
 - Only the files you pass to `--lock` are protected.
 - Commands run through your shell with your permissions. Do not point it at commands you would not run yourself.
 - Persistent loops use many tokens. Save them for targets worth it.
-- The hooks and the badge were verified by running their commands directly. They have not yet been observed firing in a fresh live session.
+- The hooks were verified in a fresh headless session: the reminder is in context when the mode is on and absent when it is off. The badge was verified by running the status line wrapper, not by watching a live terminal. Whether `effort: max` in the frontmatter actually raised the effort level is unverified.
 - The mode flag is global, not per session.
 
 ## Development

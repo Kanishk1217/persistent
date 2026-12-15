@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "persistent",
-      "description": "Order-of-magnitude targets, a many-pass improvement loop, and checks that cannot be quietly weakened.",
+      "description": "Order-of-magnitude targets, a many-pass improvement loop, checks a script enforces, and a session-long mode with an infinity badge.",
       "source": "./",
       "category": "productivity"
     }
