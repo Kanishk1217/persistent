@@ -7,6 +7,7 @@ breaks the code on purpose to prove the checks can fail, and reports the real
 ratio against the target. Standard library only, Python 3.9+.
 
 State lives in ./.persistent/state.json (relative to the current directory).
+The on/off mode flag lives in ~/.claude/.persistent-active (CLAUDE_CONFIG_DIR overrides ~/.claude).
 Exit codes: 0 ok, 1 check failed, 2 usage or metric error, 3 locked file
 changed, 5 canary check is blind, 6 restore failed.
 """
@@ -22,6 +23,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 STATE_PATH = os.path.join(".persistent", "state.json")
 OK, CHECK_FAILED, USAGE, TAMPERED, BLIND, NOT_RESTORED = 0, 1, 2, 3, 5, 6
+LEVELS = ("lite", "full", "ultra")
 
 
 class Fail(Exception):
@@ -187,6 +189,70 @@ def cmd_report(a: argparse.Namespace) -> int:
     return OK
 
 
+def mode_file() -> str:
+    """Global on/off flag, shared by the toggle, the hook and the status line."""
+    base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
+    return os.path.join(base, ".persistent-active")
+
+
+def read_mode() -> Optional[str]:
+    try:
+        with open(mode_file()) as fh:
+            level = fh.readline().strip()
+    except FileNotFoundError:
+        return None
+    return level if level in LEVELS else "full"
+
+
+def cmd_mode(a: argparse.Namespace) -> int:
+    path = mode_file()
+    if a.state == "on":
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as fh:
+            fh.write(a.level + "\n")
+        print("persistent mode on (%s)" % a.level)
+    elif a.state == "off":
+        if os.path.exists(path):
+            os.remove(path)
+        print("persistent mode off")
+    else:
+        level = read_mode()
+        print("persistent mode on (%s)" % level if level else "persistent mode off")
+    return OK
+
+
+HOOK_TEXT = (
+    "PERSISTENT MODE ACTIVE (level: %s). For a big target, follow the persistent skill: "
+    "restate it as an order-of-magnitude goal with invariants, wire the checks with "
+    "persistent.py init, run the canary, loop with verify, finish with an independent "
+    "verifier and the report. For small edits, work normally. Never claim a target the "
+    "report did not confirm."
+)
+
+
+def cmd_hook(a: argparse.Namespace) -> int:
+    """SessionStart and UserPromptSubmit hook: inject the mode while it is on."""
+    event = "UserPromptSubmit"  # documented default when stdin is empty or not JSON
+    raw = "" if sys.stdin.isatty() else sys.stdin.read()
+    if raw.strip():
+        try:
+            event = json.loads(raw).get("hook_event_name") or event
+        except (ValueError, AttributeError):
+            pass  # a hook must never break the prompt; keep the default event
+    level = read_mode()
+    if level:
+        print(json.dumps({"hookSpecificOutput": {
+            "hookEventName": event, "additionalContext": HOOK_TEXT % level}}))
+    return OK
+
+
+def cmd_statusline(a: argparse.Namespace) -> int:
+    level = read_mode()
+    if level:
+        print("\u221e persistent" + ("" if level == "full" else ":" + level), end="")
+    return OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="persistent", description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -209,6 +275,12 @@ def build_parser() -> argparse.ArgumentParser:
     c.set_defaults(fn=cmd_canary)
     r = sub.add_parser("report", help="print the honest summary")
     r.set_defaults(fn=cmd_report)
+    m = sub.add_parser("mode", help="turn persistent mode on or off for every session")
+    m.add_argument("state", choices=["on", "off", "status"])
+    m.add_argument("level", nargs="?", choices=LEVELS, default="full")
+    m.set_defaults(fn=cmd_mode)
+    sub.add_parser("hook", help="hook entry point (reads the hook JSON on stdin)").set_defaults(fn=cmd_hook)
+    sub.add_parser("statusline", help="print the badge for the status line").set_defaults(fn=cmd_statusline)
     return p
 
 

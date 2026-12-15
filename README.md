@@ -23,14 +23,16 @@ Dan McAteer's MIT-licensed [be-delusional](https://github.com/DannyMac180/skills
 
 ## Install
 
-Claude Code plugin (UNVERIFIED until this repo is published and tested):
+From GitHub (needs access to the repo while it is private; the commands themselves are UNVERIFIED against GitHub):
 
 ```
 /plugin marketplace add Kanishk1217/persistent
 /plugin install persistent@persistent
 ```
 
-Or copy `skills/persistent/` into `~/.claude/skills/`. The helper script travels with the skill folder.
+From a local clone (verified): `claude plugin marketplace add <path to clone>` then `claude plugin install persistent@persistent`.
+
+Or copy `skills/persistent/` into `~/.claude/skills/`. The helper script travels with the skill folder, but the hooks only come with the plugin install.
 
 ## Use
 
@@ -48,6 +50,24 @@ Levels set the pass budget, not the ambition:
 
 The pass counts are untested guesses. Tune them after real use. The skill is for big targets. For a one-line fix it tells the agent to just do the work.
 
+## Persistent mode: stays on, shows an infinity badge
+
+```
+/persistent on          # or: on lite | on ultra
+/persistent off
+/persistent status
+```
+
+While it is on, two hooks (`SessionStart` and `UserPromptSubmit`) re-inject a short reminder every turn, including after resume, clear and compact. The flag is global, in `~/.claude/.persistent-active`, so it applies to every session until you turn it off. The skill also sets `effort: max` in its frontmatter, so each persistent turn runs at full reasoning.
+
+Claude Code has no documented way for a plugin to add an entry to the built-in effort selector or to ship a status line. So the infinity badge is opt-in. Point your own `statusLine` command at a script that runs:
+
+```
+python3 -I /path/to/persistent/skills/persistent/persistent.py statusline
+```
+
+It prints `∞ persistent` (or `∞ persistent:ultra`) while the mode is on and nothing when it is off. If you already have a status line, call it from a wrapper and join the two outputs, as the ponytail plugin's badge can be joined.
+
 ## The helper CLI
 
 Python 3.9+, standard library only. The skill runs it for the agent, and you can run it by hand.
@@ -58,6 +78,9 @@ persistent.py init --check "<tests, exit 0 when correct>" --metric "<prints one 
 persistent.py canary --break "<breaks the code>" --restore "<undoes it>"
 persistent.py verify
 persistent.py report
+persistent.py mode on|off|status [lite|full|ultra]
+persistent.py statusline        # badge text for a status line
+persistent.py hook              # hook entry point, reads hook JSON on stdin
 ```
 
 Exit codes: 0 ok, 1 check failed, 2 usage or metric error, 3 locked file changed, 5 canary check is blind, 6 restore failed.
@@ -82,6 +105,8 @@ verdict: target met with checks proven able to fail
 - Only the files you pass to `--lock` are protected.
 - Commands run through your shell with your permissions. Do not point it at commands you would not run yourself.
 - Persistent loops use many tokens. Save them for targets worth it.
+- The hooks and the badge were verified by running their commands directly. They have not yet been observed firing in a fresh live session.
+- The mode flag is global, not per session.
 
 ## Development
 
@@ -89,7 +114,7 @@ verdict: target met with checks proven able to fail
 python3 -m unittest discover -s tests -v
 ```
 
-The tests run the real CLI. They were mutation-checked: eight deliberate bugs (flipped ratio, skipped tamper check, blind canary accepted, and others) were each caught by at least one test.
+The tests run the real CLI and use an isolated config directory, so they never touch your own mode flag. They were mutation-checked: sixteen deliberate bugs (flipped ratio, skipped tamper check, blind canary accepted, hook firing while off, and others) were each caught by at least one test.
 
 ## License
 

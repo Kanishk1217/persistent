@@ -28,10 +28,12 @@ class Case(unittest.TestCase):
         with open(os.path.join(self.dir, name)) as fh:
             return fh.read().strip()
 
-    def run_cli(self, *args):
+    def run_cli(self, *args, stdin=""):
+        # Isolated config dir: tests must never touch the real mode flag.
+        env = dict(os.environ, CLAUDE_CONFIG_DIR=os.path.join(self.dir, "cfg"))
         return subprocess.run(
             [sys.executable, SCRIPT] + list(args),
-            cwd=self.dir, capture_output=True, text=True,
+            cwd=self.dir, capture_output=True, text=True, env=env, input=stdin,
         )
 
     def init(self, check="grep -q ok code.txt", direction="lower", target="100", extra=()):
@@ -180,6 +182,71 @@ class ReportTests(Case):
         self.write("code.txt", "bad")
         self.run_cli("verify")
         self.assertIn("no passing result", self.run_cli("report").stdout)
+
+
+class ModeTests(Case):
+    def test_on_off_status(self):
+        self.assertIn("off", self.run_cli("mode", "status").stdout)
+        self.run_cli("mode", "on", "ultra")
+        self.assertEqual(self.read("cfg/.persistent-active"), "ultra")
+        self.assertIn("on (ultra)", self.run_cli("mode", "status").stdout)
+        self.run_cli("mode", "off")
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "cfg", ".persistent-active")))
+
+    def test_default_level_is_full_and_bad_level_is_rejected(self):
+        self.run_cli("mode", "on")
+        self.assertEqual(self.read("cfg/.persistent-active"), "full")
+        self.assertEqual(self.run_cli("mode", "on", "extreme").returncode, 2)
+
+    def test_corrupt_flag_file_falls_back_to_full(self):
+        os.makedirs(os.path.join(self.dir, "cfg"))
+        self.write("cfg/.persistent-active", "bogus\n")
+        self.assertIn("on (full)", self.run_cli("mode", "status").stdout)
+        self.assertEqual(self.run_cli("statusline").stdout, "\u221e persistent")
+
+    def test_hook_is_silent_when_off(self):
+        res = self.run_cli("hook", stdin='{"hook_event_name": "SessionStart"}')
+        self.assertEqual((res.returncode, res.stdout), (0, ""))
+
+    def test_hook_injects_context_with_the_calling_event(self):
+        self.run_cli("mode", "on", "lite")
+        for event in ("SessionStart", "UserPromptSubmit"):
+            out = json.loads(self.run_cli("hook", stdin=json.dumps({"hook_event_name": event})).stdout)
+            spec = out["hookSpecificOutput"]
+            self.assertEqual(spec["hookEventName"], event)
+            self.assertIn("level: lite", spec["additionalContext"])
+
+    def test_hook_survives_garbage_stdin(self):
+        self.run_cli("mode", "on")
+        for junk in ("", "not json", "[1, 2]"):
+            res = self.run_cli("hook", stdin=junk)
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertEqual(json.loads(res.stdout)["hookSpecificOutput"]["hookEventName"], "UserPromptSubmit")
+
+    def test_statusline_badge(self):
+        self.assertEqual(self.run_cli("statusline").stdout, "")
+        self.run_cli("mode", "on")
+        self.assertEqual(self.run_cli("statusline").stdout, "\u221e persistent")
+        self.run_cli("mode", "on", "ultra")
+        self.assertEqual(self.run_cli("statusline").stdout, "\u221e persistent:ultra")
+
+
+class PackagingTests(unittest.TestCase):
+    ROOT = os.path.join(os.path.dirname(__file__), "..")
+
+    def test_hooks_file_wires_both_events_to_the_hook_command(self):
+        with open(os.path.join(self.ROOT, "hooks", "hooks.json")) as fh:
+            hooks = json.load(fh)["hooks"]
+        for event in ("SessionStart", "UserPromptSubmit"):
+            cmd = hooks[event][0]["hooks"][0]["command"]
+            self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/persistent/persistent.py", cmd)
+            self.assertTrue(cmd.endswith(" hook"))
+
+    def test_skill_frontmatter(self):
+        with open(os.path.join(self.ROOT, "skills", "persistent", "SKILL.md")) as fh:
+            head = fh.read().split("---")[1]
+        self.assertIn("name: persistent", head)
+        self.assertIn("effort: max", head)
 
 
 if __name__ == "__main__":

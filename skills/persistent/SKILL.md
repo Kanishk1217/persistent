@@ -8,7 +8,8 @@ description: >
   "/persistent", "be delusional", "10x/100x this", or "keep going until it is
   right". Not for small edits, one-line fixes or routine changes. Levels: lite,
   full (default), ultra.
-argument-hint: "[lite|full|ultra] <big target>"
+argument-hint: "[lite|full|ultra] <big target> | on [level] | off | status"
+effort: max
 ---
 
 # Persistent
@@ -20,6 +21,15 @@ way to fool yourself, so the checks below are not optional.
 The helper script sits next to this file: `persistent.py`. Run it with
 `python3 <folder this SKILL.md was loaded from>/persistent.py`. Below it is
 written as `persistent`. It never edits your code. It only measures and judges.
+
+## Mode switch
+
+If the arguments are `on`, `off` or `status` (optionally `on lite|full|ultra`),
+do only this and stop: run `persistent mode <on|off|status> [level]` and repeat
+its one-line answer. While the mode is on, hooks (installed with the plugin)
+re-inject a short reminder every turn, and the status line badge shows
+`∞ persistent`. The mode is global, so it applies to every session until turned off.
+When it is on and a big target arrives, run the full loop below at that level.
 
 ## Levels
 
