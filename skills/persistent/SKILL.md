@@ -1,7 +1,7 @@
 ---
 name: persistent
 description: >
-  For big targets only. Turn a request into an order-of-magnitude goal
+  Open-source Persistent mode, like ChatGPT's, for any coding agent. For big targets only. Turn a request into an order-of-magnitude goal
   ("100x faster", "delete half the codebase", "zero known bugs"), then keep
   iterating on it with no new prompts, using checks enforced by a script, until
   the target is met or the budget runs out. Use when the user says "persistent",
@@ -24,25 +24,27 @@ written as `persistent`. It never edits your code. It only measures and judges.
 
 ## Mode switch
 
-If the arguments are `on`, `off` or `status` (optionally `on lite|full|ultra`),
-do only this and stop: run `persistent mode <on|off|status> [level]` and repeat
-its one-line answer. While the mode is on, hooks (installed with the plugin)
-re-inject a short reminder every turn, and the status line badge shows
-`∞ persistent`. The mode is global, so it applies to every session until turned off.
-When it is on and a big target arrives, run the full loop below at that level.
+If the arguments are `on`, `off` or `status` (optionally `on lite|full|ultra`,
+and `--global` for every project), do only this and stop: run
+`persistent mode <on|off|status> [level] [--global]` and repeat its one-line
+answer. The default scope is this project. While the mode is on, hooks
+(installed with the plugin) re-inject a short reminder every turn, and the
+status line badge shows `∞ persistent`. `off` also closes an open run here.
+When the mode is on and a big target arrives, run the full loop below at that level.
 
 ## Levels
 
-The level sets the budget. It does not change the ambition.
+The level sets the budget. It does not change the ambition. The script enforces
+it, so you pass the level to `init` and the script counts for you.
 
-| Level | Max passes | Stop early after this many passes with no gain |
-|-------|-----------|--------------------------------------------------|
+| Level | Max passes | Run stops after this many green passes with no gain |
+|-------|-----------|-----------------------------------------------------|
 | lite | 3 | 1 |
 | full (default) | 8 | 2 |
 | ultra | 20 | 3 |
 
-Always stop when the target is met or the budget is gone. Name the level you
-picked in one line.
+A run also stops when the target is met. A pass whose check fails spends budget
+but does not count toward the no-gain streak. Name the level you picked in one line.
 
 ## Step 0: aim
 
@@ -66,12 +68,16 @@ it now. Then:
 
 ```
 persistent init --check "<tests>" --metric "<prints a number>" --target 100 \
-  --direction lower --lock <test files> <benchmark file>
+  --direction lower --level full --autolock --lock <benchmark file>
 ```
 
-`--direction lower` for time, memory, size. `higher` for throughput. `--lock`
-hashes the files you must not touch. `--runs 5` takes a median for noisy
-metrics. Init fails if the baseline is already red, which is correct: fix that first.
+`--direction lower` for time, memory, size. `higher` for throughput.
+`--autolock` hashes every tracked test file (needs git) and `--lock` adds the
+benchmark and anything else you must not touch. `--runs` defaults to 3 and the
+script uses the median and the spread, so a noisy metric shrinks the claimed
+ratio instead of inflating it. A single run (`--runs 1`) means noise is unknown.
+Init fails if the baseline is already red, which is correct: fix that first.
+Init opens a run. While it is open, a Stop hook will not let the turn end.
 
 ## Step 2: sabotage
 
@@ -86,18 +92,23 @@ before any optimizing, because a blind check will approve anything.
 
 ## Step 3: the loop
 
-Repeat until a stop rule from the table fires. One change per pass.
+Repeat one change per pass until the script closes the run.
 
 1. Pick the single change most likely to move the metric or remove a defect.
    Prefer deleting code over adding it.
 2. Make it. Do not edit locked files.
-3. Run `persistent verify`.
-   - Exit 0: keep the change if the ratio improved. Otherwise revert it.
+3. Run `persistent verify`. It prints the pass count and the no-gain streak.
+   - Exit 0: keep the change if the noise-adjusted ratio improved. Otherwise revert it.
    - Exit 1: the check failed. Revert. A faster broken result does not count.
    - Exit 3: you changed a locked file. Revert it. If the test was truly wrong,
      say so to the user and re-run init with --force, never quietly.
+   - Exit 7: the run is closed (target met, budget used, or stalled). Go to step 4.
 4. Log one line: what changed, the ratio before and after.
 5. Same failure twice: change approach instead of retrying.
+
+You do not decide when to stop, the script does. If the Stop hook blocks you,
+the run is still open: make the next change. Only if you truly cannot continue,
+run `persistent close --reason "..."`, then report and say why.
 
 Never weaken a check, hardcode an expected output, or cache the benchmark to
 fake a gain. Anything destructive, outward-facing or needing a secret still

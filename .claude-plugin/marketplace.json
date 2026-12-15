@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "persistent",
-  "description": "Persistent: big-target improvement loops with verification a script enforces.",
+  "description": "Open-source Persistent mode, like ChatGPT's, for any coding agent.",
   "owner": {
     "name": "Kanishk1217",
     "url": "https://github.com/Kanishk1217"
@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "persistent",
-      "description": "Order-of-magnitude targets, a many-pass improvement loop, checks a script enforces, and a session-long mode with an infinity badge.",
+      "description": "Open-source Persistent mode, like ChatGPT's, for any coding agent. One big task, many passes, script-enforced checks.",
       "source": "./",
       "category": "productivity"
     }

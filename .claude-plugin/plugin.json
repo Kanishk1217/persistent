@@ -1,7 +1,7 @@
 {
   "name": "persistent",
-  "version": "0.2.0",
-  "description": "Aim an AI agent at an order-of-magnitude target, then loop on it with checks enforced by a script. Toggle it on for the whole session with an infinity status badge.",
+  "version": "0.3.0",
+  "description": "Open-source Persistent mode, like ChatGPT's, for any coding agent. Give it one big task and it keeps iterating, with checks a script enforces, until the target is met or the budget runs out. Claude Code gets one-step install, hooks and a badge.",
   "author": {
     "name": "Kanishk1217",
     "url": "https://github.com/Kanishk1217"
