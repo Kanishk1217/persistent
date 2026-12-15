@@ -436,6 +436,25 @@ class InstallStatuslineTests(Case):
         out = subprocess.run(["bash", wrapper], input="{}", capture_output=True, text=True, env=env, cwd=self.dir).stdout
         self.assertEqual(out, "PREV \u221e persistent")
 
+    def test_prefers_the_stable_marketplace_path_over_a_versioned_cache_path(self):
+        cfg = os.path.join(self.dir, "cfg")
+        cache = os.path.join(cfg, "plugins", "cache", "p", "p", "0.1.0", "skills", "persistent")
+        stable = os.path.join(cfg, "plugins", "marketplaces", "persistent", "skills", "persistent")
+        for d in (cache, stable):
+            os.makedirs(d)
+        shutil_copy = __import__("shutil").copyfile
+        shutil_copy(SCRIPT, os.path.join(cache, "persistent.py"))
+        shutil_copy(SCRIPT, os.path.join(stable, "persistent.py"))
+        self.write_settings('{"theme": "dark"}')
+        env = dict(os.environ, CLAUDE_CONFIG_DIR=cfg)
+        res = subprocess.run([sys.executable, os.path.join(cache, "persistent.py"), "install-statusline",
+                              "--settings", self.settings], capture_output=True, text=True, env=env, cwd=self.dir)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        with open(os.path.join(cfg, "persistent-statusline.sh")) as fh:
+            wrapper = fh.read()
+        self.assertIn(os.path.join(stable, "persistent.py"), wrapper)
+        self.assertNotIn("0.1.0", wrapper)
+
     def test_works_with_no_existing_status_line(self):
         self.write_settings('{"theme": "dark"}')
         self.assertEqual(self.install().returncode, 0)

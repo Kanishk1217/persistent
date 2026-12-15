@@ -1,14 +1,14 @@
 ---
 name: persistent
 description: >
-  Open-source Persistent mode, like ChatGPT's, for any coding agent. For big targets only. Turn a request into an order-of-magnitude goal
+  Replicates ChatGPT's Persistent mode (GPT-6.3 Astra) as an open-source skill for your own coding agent. For big targets only. Turn a request into an order-of-magnitude goal
   ("100x faster", "delete half the codebase", "zero known bugs"), then keep
   iterating on it with no new prompts, using checks enforced by a script, until
   the target is met or the budget runs out. Use when the user says "persistent",
   "/persistent", "be delusional", "10x/100x this", or "keep going until it is
   right". Not for small edits, one-line fixes or routine changes. Levels: lite,
   full (default), ultra.
-argument-hint: "[lite|full|ultra] <big target> | on [level] | off | status"
+argument-hint: "[lite|full|ultra] <big target> | on [level] | off | status | badge"
 effort: max
 ---
 
@@ -23,6 +23,8 @@ The helper script sits next to this file: `persistent.py`. Run it with
 written as `persistent`. It never edits your code. It only measures and judges.
 
 ## Mode switch
+
+If the argument is `badge`, run `persistent install-statusline`, repeat what it printed (the wrapper and the backup path) and stop. It keeps any status line the user already has.
 
 If the arguments are `on`, `off` or `status` (optionally `on lite|full|ultra`,
 and `--global` for every project), do only this and stop: run

@@ -452,7 +452,11 @@ def cmd_install_statusline(a: argparse.Namespace) -> int:
         return OK
     os.makedirs(base, exist_ok=True)
     with open(wrapper_path, "w") as fh:
-        fh.write(WRAPPER % (shlex.quote(prev), shlex.quote(os.path.realpath(__file__))))
+        script = os.path.realpath(__file__)
+        stable = os.path.join(base, "plugins", "marketplaces", "persistent", "skills", "persistent", "persistent.py")
+        if os.sep + "cache" + os.sep in script and os.path.exists(stable):
+            script = stable  # the cache path carries a version and goes stale on update
+        fh.write(WRAPPER % (shlex.quote(prev), shlex.quote(script)))
     os.chmod(wrapper_path, 0o755)
     backup = ""
     if raw:

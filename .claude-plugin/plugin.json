@@ -1,7 +1,7 @@
 {
   "name": "persistent",
-  "version": "0.3.0",
-  "description": "Open-source Persistent mode, like ChatGPT's, for any coding agent. Give it one big task and it keeps iterating, with checks a script enforces, until the target is met or the budget runs out. Claude Code gets one-step install, hooks and a badge.",
+  "version": "0.4.0",
+  "description": "Replicates ChatGPT's Persistent mode (GPT-6.3 Astra) as an open-source skill for your own coding agent. One big target, many passes, checks a script enforces.",
   "author": {
     "name": "Kanishk1217",
     "url": "https://github.com/Kanishk1217"
